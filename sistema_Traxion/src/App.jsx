@@ -660,6 +660,145 @@ function PreventivePlan({ vehicles, onNavigate }) {
   )
 }
 
+
+function WorkOrders({ vehicles, orders, setOrders }) {
+  const [showForm, setShowForm] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('Todos')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [form, setForm] = useState({ vehicleId: vehicles[0] ? String(vehicles[0].id) : '', title: '', description: '', priority: 'Media', assignedTo: '', scheduledDate: '' })
+  const [error, setError] = useState('')
+
+  const filteredOrders = orders.filter((order) => {
+    const vehicle = vehicles.find((item) => item.id === order.vehicleId)
+    const matchesStatus = statusFilter === 'Todos' || order.status === statusFilter
+    const haystack = `${order.folio} ${vehicle?.economicNumber || ''} ${order.title} ${order.assignedTo}`.toLowerCase()
+    return matchesStatus && haystack.includes(searchTerm.toLowerCase())
+  })
+
+  function createOrder(event) {
+    event.preventDefault()
+    if (!form.vehicleId || !form.title.trim() || !form.assignedTo.trim() || !form.scheduledDate) {
+      setError('Completa los campos obligatorios para registrar la orden.')
+      return
+    }
+    const vehicle = vehicles.find((item) => String(item.id) === form.vehicleId)
+    const nextOrder = {
+      id: Date.now(),
+      folio: `OT-${String(orders.length + 1).padStart(4, '0')}`,
+      vehicleId: vehicle.id,
+      title: form.title.trim(),
+      description: form.description.trim(),
+      priority: form.priority,
+      assignedTo: form.assignedTo.trim(),
+      scheduledDate: form.scheduledDate,
+      status: 'Pendiente',
+      createdAt: new Date().toLocaleDateString('es-MX'),
+    }
+    setOrders((current) => [nextOrder, ...current])
+    setForm({ vehicleId: String(vehicles[0]?.id || ''), title: '', description: '', priority: 'Media', assignedTo: '', scheduledDate: '' })
+    setError('')
+    setShowForm(false)
+  }
+
+  function changeStatus(id, status) {
+    setOrders((current) => current.map((order) => order.id === id ? { ...order, status } : order))
+  }
+
+  const pendingCount = orders.filter((order) => order.status === 'Pendiente').length
+  const progressCount = orders.filter((order) => order.status === 'En proceso').length
+  const completedCount = orders.filter((order) => order.status === 'Completada').length
+
+  return (
+    <div className="workorders-page">
+      <header className="page-header">
+        <div>
+          <div className="eyebrow">CONTROL DE MANTENIMIENTO</div>
+          <h2>Órdenes de trabajo</h2>
+          <p>Registra actividades de mantenimiento y da seguimiento a su ejecución.</p>
+        </div>
+        <button className="primary-button" onClick={() => setShowForm((value) => !value)} disabled={!vehicles.length}>
+          ＋ Nueva orden
+        </button>
+      </header>
+
+      <section className="summary-grid">
+        <article className="summary-card"><div className="summary-icon blue">▤</div><div><span>Total de órdenes</span><strong>{orders.length}</strong></div></article>
+        <article className="summary-card"><div className="summary-icon amber">◷</div><div><span>Pendientes</span><strong>{pendingCount}</strong></div></article>
+        <article className="summary-card"><div className="summary-icon blue">⚙</div><div><span>En proceso</span><strong>{progressCount}</strong></div></article>
+        <article className="summary-card"><div className="summary-icon green">✓</div><div><span>Completadas</span><strong>{completedCount}</strong></div></article>
+      </section>
+
+      {showForm && (
+        <section className="fleet-card workorder-form-card">
+          <div className="section-heading"><div><h3>Registrar nueva orden</h3><p>Captura la unidad, actividad y responsable del trabajo.</p></div></div>
+          <form className="workorder-form" onSubmit={createOrder}>
+            <label>Unidad *
+              <select value={form.vehicleId} onChange={(event) => setForm((current) => ({ ...current, vehicleId: event.target.value }))} required>
+                {vehicles.map((vehicle) => <option key={vehicle.id} value={String(vehicle.id)}>{vehicle.economicNumber} — {vehicle.brand} {vehicle.model}</option>)}
+              </select>
+            </label>
+            <label>Actividad / trabajo *
+              <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder="Ej. Servicio de frenos" required />
+            </label>
+            <label>Responsable / técnico *
+              <input value={form.assignedTo} onChange={(event) => setForm((current) => ({ ...current, assignedTo: event.target.value }))} placeholder="Nombre del responsable" required />
+            </label>
+            <label>Fecha programada *
+              <input type="date" value={form.scheduledDate} onChange={(event) => setForm((current) => ({ ...current, scheduledDate: event.target.value }))} required />
+            </label>
+            <label>Prioridad
+              <select value={form.priority} onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value }))}>
+                <option>Alta</option><option>Media</option><option>Baja</option>
+              </select>
+            </label>
+            <label className="workorder-description">Descripción
+              <textarea rows="3" value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder="Detalles, piezas o revisión requerida (opcional)" />
+            </label>
+            {error && <p className="field-error workorder-error">{error}</p>}
+            <div className="workorder-form-actions">
+              <button type="button" className="secondary-button" onClick={() => { setShowForm(false); setError('') }}>Cancelar</button>
+              <button type="submit" className="primary-button">Guardar orden</button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      <section className="fleet-card workorders-list-card">
+        <div className="toolbar workorders-toolbar">
+          <div className="search-box"><span>⌕</span><input type="search" placeholder="Buscar folio, unidad o actividad" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></div>
+          <div className="risk-filters" aria-label="Filtrar órdenes">
+            {['Todos', 'Pendiente', 'En proceso', 'Completada'].map((status) => <button key={status} className={statusFilter === status ? 'selected' : ''} onClick={() => setStatusFilter(status)}>{status}</button>)}
+          </div>
+        </div>
+        <div className="table-wrapper">
+          <table className="fleet-table">
+            <thead><tr><th>Folio</th><th>Unidad</th><th>Actividad</th><th>Responsable</th><th>Fecha</th><th>Prioridad</th><th>Estado</th><th>Actualizar</th></tr></thead>
+            <tbody>
+              {filteredOrders.map((order) => {
+                const vehicle = vehicles.find((item) => item.id === order.vehicleId)
+                return <tr key={order.id}>
+                  <td className="unit-number">{order.folio}</td>
+                  <td>{vehicle?.economicNumber || 'Unidad no disponible'}</td>
+                  <td><strong className="vehicle-type">{order.title}</strong>{order.description && <span className="vehicle-model">{order.description}</span>}</td>
+                  <td>{order.assignedTo}</td>
+                  <td>{new Date(`${order.scheduledDate}T00:00:00`).toLocaleDateString('es-MX')}</td>
+                  <td><span className={`plan-priority priority-${order.priority.toLowerCase()}`}>{order.priority}</span></td>
+                  <td><span className={`workorder-status workorder-${order.status.toLowerCase().replace(' ', '-')}`}>{order.status}</span></td>
+                  <td><select aria-label={`Estado de ${order.folio}`} value={order.status} onChange={(event) => changeStatus(order.id, event.target.value)}><option>Pendiente</option><option>En proceso</option><option>Completada</option></select></td>
+                </tr>
+              })}
+              {filteredOrders.length === 0 && <tr><td colSpan="8" className="empty-state">{orders.length ? 'No hay órdenes que coincidan con la búsqueda o el filtro.' : 'Todavía no hay órdenes de trabajo. Selecciona “Nueva orden” para registrar la primera.'}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="table-footer">Mostrando {filteredOrders.length} de {orders.length} órdenes<span>Registros de demostración de esta sesión</span></div>
+      </section>
+      <p className="evaluation-disclaimer">Las órdenes se guardan temporalmente en el estado de la aplicación. Al recargar la página se reiniciarán; todavía no están conectadas a una base de datos.</p>
+    </div>
+  )
+}
+
+
 function App() {
   const [vehicles, setVehicles] = useState(initialVehicles)
   const [activePage, setActivePage] = useState('Flota')
@@ -672,6 +811,7 @@ function App() {
   const [registeredVehicle, setRegisteredVehicle] = useState(null)
 
   const [evaluationHistory, setEvaluationHistory] = useState([])
+  const [workOrders, setWorkOrders] = useState([])
 
   const filteredVehicles = useMemo(() => {
     return vehicles.filter((vehicle) => {
@@ -795,6 +935,8 @@ function App() {
           />
         ) : activePage === 'Plan preventivo' ? (
           <PreventivePlan vehicles={vehicles} onNavigate={setActivePage} />
+        ) : activePage === 'Órdenes de trabajo' ? (
+          <WorkOrders vehicles={vehicles} orders={workOrders} setOrders={setWorkOrders} />
         ) : activePage === 'Flota' ? (
           <>
             <header className="page-header">

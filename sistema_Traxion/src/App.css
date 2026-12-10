@@ -1455,3 +1455,93 @@
 }
 
 /* ordenes de trabsjo */
+/* Órdenes de trabajo */
+.workorder-form-card,
+.workorders-list-card {
+  margin-bottom: 20px;
+}
+
+.workorder-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 20px 0;
+}
+
+.workorder-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.workorder-form input,
+.workorder-form select,
+.workorder-form textarea,
+.workorders-list-card td select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #dce2ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #263449;
+  font: inherit;
+}
+
+.workorder-description,
+.workorder-error,
+.workorder-form-actions {
+  grid-column: 1 / -1;
+}
+
+.workorder-form textarea {
+  resize: vertical;
+}
+
+.workorder-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.workorder-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.workorder-pendiente {
+  background: #fff0cc;
+  color: #a15c07;
+}
+
+.workorder-en-proceso {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.workorder-completada {
+  background: #d1fadf;
+  color: #067647;
+}
+
+.workorders-toolbar {
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+@media (max-width: 768px) {
+  .workorder-form {
+    grid-template-columns: 1fr;
+  }
+
+  .workorder-description,
+  .workorder-error,
+  .workorder-form-actions {
+    grid-column: auto;
+  }
+}
