@@ -890,3 +890,391 @@
     width: 100%;
   }
 }
+
+/* Módulo de evaluación de riesgo */
+.evaluation-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.evaluation-selector {
+  background: #fff;
+  border: 1px solid #e7ebef;
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 15px;
+}
+
+.evaluation-selector > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, 100%);
+}
+
+.evaluation-selector label {
+  color: #667482;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.evaluation-selector select {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #e0e5e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #344454;
+  font-size: 12px;
+}
+
+.evaluation-selector button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.evaluation-vehicle-card {
+  background: #fff;
+  border: 1px solid #e7ebef;
+  border-radius: 10px;
+  padding: 19px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  align-items: center;
+  gap: 15px;
+}
+
+.evaluation-vehicle-card h3 {
+  margin: 0;
+  color: #26394b;
+  font-size: 20px;
+}
+
+.evaluation-vehicle-card p {
+  color: #84909b;
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.vehicle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vehicle-info span {
+  color: #929ca6;
+  font-size: 10px;
+}
+
+.vehicle-info strong {
+  color: #344454;
+  font-size: 12px;
+}
+
+.evaluation-result-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, .75fr) minmax(0, 1.6fr);
+  gap: 16px;
+}
+
+.evaluation-score-card,
+.factor-card,
+.recommendation-card,
+.history-card {
+  background: #fff;
+  border: 1px solid #e7ebef;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.evaluation-score-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.score-display {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 8px 0 12px;
+}
+
+.score-display strong {
+  font-size: 54px;
+  line-height: 1;
+  color: #26394b;
+  letter-spacing: -2px;
+}
+
+.score-display span {
+  color: #9aa3ad;
+  font-size: 13px;
+}
+
+.score-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #edf0f2;
+  margin: 20px 0 13px;
+}
+
+.evaluation-score-card > p {
+  color: #929ca6;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-heading h3 {
+  margin: 0;
+  color: #344454;
+  font-size: 14px;
+}
+
+.section-heading p {
+  color: #929ca6;
+  font-size: 10px;
+  margin-top: 5px;
+}
+
+.factor-count,
+.history-total {
+  padding: 6px 9px;
+  background: #f1f4f7;
+  color: #71808e;
+  border-radius: 20px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.factor-list {
+  margin-top: 12px;
+}
+
+.factor-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef1f3;
+}
+
+.factor-row:last-child {
+  border-bottom: 0;
+}
+
+.factor-status {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.factor-warning {
+  background: #fbf0df;
+  color: #ad7917;
+}
+
+.factor-ok {
+  background: #e8f5ee;
+  color: #29875e;
+}
+
+.factor-description {
+  flex: 1;
+  min-width: 0;
+}
+
+.factor-description strong,
+.factor-description span {
+  display: block;
+}
+
+.factor-description strong {
+  color: #526171;
+  font-size: 11px;
+}
+
+.factor-description span {
+  color: #9aa3ad;
+  font-size: 10px;
+  margin-top: 3px;
+  white-space: normal;
+}
+
+.factor-label {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.label-warning {
+  color: #aa791d;
+}
+
+.label-ok {
+  color: #328563;
+}
+
+.recommendation-card .section-heading {
+  align-items: flex-start;
+}
+
+.recommendation-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #eaf1fa;
+  color: #28669f;
+  font-size: 19px;
+}
+
+.recommendation-card ol {
+  list-style: none;
+  margin: 15px 0 0;
+  padding: 0;
+}
+
+.recommendation-card li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #eef1f3;
+  color: #5c6b79;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.recommendation-card li span {
+  color: #2d6da8;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.evaluation-disclaimer {
+  padding: 11px 14px;
+  background: #f1f5f8;
+  border-radius: 8px;
+  color: #7d8995;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.evaluation-empty {
+  background: #fff;
+  border: 1px dashed #dce3e9;
+  border-radius: 10px;
+  padding: 45px 20px;
+  text-align: center;
+}
+
+.evaluation-empty-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 12px;
+  background: #eaf1fa;
+  color: #28669f;
+  border-radius: 14px;
+  font-size: 26px;
+}
+
+.evaluation-empty h3 {
+  margin: 0;
+  color: #344454;
+  font-size: 15px;
+}
+
+.evaluation-empty p {
+  margin-top: 7px;
+  color: #929ca6;
+  font-size: 11px;
+}
+
+.history-card {
+  padding-bottom: 12px;
+}
+
+.history-list {
+  margin-top: 12px;
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr auto auto;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 0;
+  border-top: 1px solid #eef1f3;
+  font-size: 11px;
+}
+
+.history-row > strong {
+  color: #465666;
+}
+
+.history-row > span:not(.risk-badge) {
+  color: #929ca6;
+}
+
+.history-empty {
+  color: #929ca6;
+  font-size: 11px;
+  padding: 18px 0 5px;
+}
+
+@media (max-width: 850px) {
+  .evaluation-result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .evaluation-vehicle-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .evaluation-selector {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .evaluation-selector > div {
+    width: 100%;
+  }
+
+  .evaluation-vehicle-card {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .history-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .history-row > span:not(.risk-badge) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

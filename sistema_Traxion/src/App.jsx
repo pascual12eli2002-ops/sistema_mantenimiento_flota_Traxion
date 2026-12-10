@@ -90,6 +90,270 @@ function RiskBadge({ score }) {
   )
 }
 
+
+function RiskEvaluation({ vehicles, onEvaluate, evaluationHistory }) {
+  const [selectedId, setSelectedId] = useState(
+    vehicles.length ? String(vehicles[0].id) : ''
+  )
+  const [result, setResult] = useState(null)
+
+  const vehicle = vehicles.find((item) => String(item.id) === selectedId)
+
+  function evaluateVehicle() {
+    if (!vehicle) return
+
+    const score = calculateRisk(vehicle)
+    const level = getRiskLevel(score)
+
+    const factors = [
+      {
+        name: 'Kilometraje desde el último servicio',
+        detail: `${Number(vehicle.kmSinceService).toLocaleString('es-MX')} de ${Number(vehicle.serviceInterval).toLocaleString('es-MX')} km`,
+        status: Number(vehicle.kmSinceService) >= Number(vehicle.serviceInterval) ? 'Crítico' : 'Revisar',
+        active: Number(vehicle.kmSinceService) >= Number(vehicle.serviceInterval) * 0.8,
+      },
+      {
+        name: 'Historial de fallas',
+        detail: `${vehicle.recentFailures} falla(s) reciente(s)`,
+        status: Number(vehicle.recentFailures) > 0 ? 'Revisar' : 'Normal',
+        active: Number(vehicle.recentFailures) > 0,
+      },
+      {
+        name: 'Sistema de frenos',
+        detail: vehicle.brakes === 'good' ? 'Sin observaciones reportadas' : 'Requiere atención',
+        status: vehicle.brakes === 'critical' ? 'Crítico' : vehicle.brakes === 'warning' ? 'Revisar' : 'Normal',
+        active: vehicle.brakes !== 'good',
+      },
+      {
+        name: 'Estado de llantas',
+        detail: vehicle.tires === 'good' ? 'Sin observaciones reportadas' : 'Requiere atención',
+        status: vehicle.tires === 'critical' ? 'Crítico' : vehicle.tires === 'warning' ? 'Revisar' : 'Normal',
+        active: vehicle.tires !== 'good',
+      },
+      {
+        name: 'Condición del aceite',
+        detail: vehicle.oil === 'good' ? 'Sin observaciones reportadas' : 'Requiere atención',
+        status: vehicle.oil === 'critical' ? 'Crítico' : vehicle.oil === 'warning' ? 'Revisar' : 'Normal',
+        active: vehicle.oil !== 'good',
+      },
+      {
+        name: 'Códigos de falla',
+        detail: vehicle.faultCodes || 'No se reportaron códigos',
+        status: vehicle.faultCodes ? 'Revisar' : 'Normal',
+        active: Boolean(vehicle.faultCodes),
+      },
+    ]
+
+    const recommendations = []
+
+    if (score >= 65) {
+      recommendations.push('Priorizar una inspección técnica antes de asignar nuevos recorridos.')
+    }
+
+    if (Number(vehicle.kmSinceService) >= Number(vehicle.serviceInterval)) {
+      recommendations.push('Programar el servicio preventivo: se alcanzó o superó el intervalo establecido.')
+    }
+
+    if (vehicle.brakes !== 'good') {
+      recommendations.push('Solicitar inspección del sistema de frenos por personal técnico.')
+    }
+
+    if (vehicle.tires !== 'good') {
+      recommendations.push('Revisar desgaste, presión y condición de las llantas.')
+    }
+
+    if (vehicle.oil !== 'good') {
+      recommendations.push('Verificar nivel, condición y posible necesidad de cambio de aceite.')
+    }
+
+    if (vehicle.recentFailures > 0) {
+      recommendations.push('Consultar el historial de fallas y confirmar que las reparaciones anteriores estén cerradas.')
+    }
+
+    if (vehicle.faultCodes) {
+      recommendations.push(`Realizar diagnóstico técnico de los códigos reportados: ${vehicle.faultCodes}.`)
+    }
+
+    if (recommendations.length === 0) {
+      recommendations.push('Mantener el calendario de mantenimiento preventivo y registrar las próximas inspecciones.')
+    }
+
+    const evaluation = {
+      id: Date.now(),
+      vehicleId: vehicle.id,
+      economicNumber: vehicle.economicNumber,
+      date: new Date().toLocaleString('es-MX'),
+      score,
+      level,
+      recommendations,
+    }
+
+    onEvaluate(evaluation)
+    setResult({ ...evaluation, factors })
+  }
+
+  return (
+    <div className="evaluation-page">
+      <header className="page-header">
+        <div>
+          <div className="eyebrow">DIAGNÓSTICO DE UNIDADES</div>
+          <h2>Evaluar riesgo</h2>
+          <p>Analiza las condiciones registradas de cada unidad y consulta acciones recomendadas.</p>
+        </div>
+      </header>
+
+      <section className="evaluation-selector">
+        <div>
+          <label htmlFor="vehicle-select">Seleccionar unidad</label>
+          <select
+            id="vehicle-select"
+            value={selectedId}
+            onChange={(event) => {
+              setSelectedId(event.target.value)
+              setResult(null)
+            }}
+          >
+            {vehicles.map((item) => (
+              <option key={item.id} value={String(item.id)}>
+                {item.economicNumber} — {item.brand} {item.model}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button className="primary-button" onClick={evaluateVehicle} disabled={!vehicle}>
+          ◉ Evaluar unidad
+        </button>
+      </section>
+
+      {vehicle && (
+        <section className="evaluation-vehicle-card">
+          <div>
+            <span className="eyebrow">UNIDAD SELECCIONADA</span>
+            <h3>{vehicle.economicNumber}</h3>
+            <p>{vehicle.type} · {vehicle.brand} {vehicle.model} · {vehicle.year}</p>
+          </div>
+          <div className="vehicle-info">
+            <span>Base</span>
+            <strong>{vehicle.base}</strong>
+          </div>
+          <div className="vehicle-info">
+            <span>Odómetro</span>
+            <strong>{Number(vehicle.odometer).toLocaleString('es-MX')} km</strong>
+          </div>
+          <div className="vehicle-info">
+            <span>Próximo servicio</span>
+            <strong className={getNextService(vehicle) === 'Vencido' ? 'overdue' : ''}>
+              {getNextService(vehicle)}
+            </strong>
+          </div>
+        </section>
+      )}
+
+      {result ? (
+        <>
+          <section className="evaluation-result-grid">
+            <article className="evaluation-score-card">
+              <span className="eyebrow">ÍNDICE DE RIESGO ESTIMADO</span>
+              <div className="score-display">
+                <strong>{result.score}</strong>
+                <span>/ 100</span>
+              </div>
+              <RiskBadge score={result.score} />
+              <div className="score-track">
+                <div
+                  className={`meter-fill meter-${result.level.toLowerCase()}`}
+                  style={{ width: `${result.score}%` }}
+                />
+              </div>
+              <p>Resultado orientativo basado en los datos registrados de la unidad.</p>
+            </article>
+
+            <article className="factor-card">
+              <div className="section-heading">
+                <div>
+                  <h3>Factores evaluados</h3>
+                  <p>Condiciones consideradas en el diagnóstico</p>
+                </div>
+                <span className="factor-count">{result.factors.filter((factor) => factor.active).length} observaciones</span>
+              </div>
+              <div className="factor-list">
+                {result.factors.map((factor) => (
+                  <div className="factor-row" key={factor.name}>
+                    <div className={`factor-status ${factor.active ? 'factor-warning' : 'factor-ok'}`}>
+                      {factor.active ? '!' : '✓'}
+                    </div>
+                    <div className="factor-description">
+                      <strong>{factor.name}</strong>
+                      <span>{factor.detail}</span>
+                    </div>
+                    <span className={`factor-label ${factor.active ? 'label-warning' : 'label-ok'}`}>
+                      {factor.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </article>
+          </section>
+
+          <section className="recommendation-card">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">SIGUIENTES PASOS</span>
+                <h3>Acciones recomendadas</h3>
+                <p>Actividades sugeridas a partir de los datos capturados.</p>
+              </div>
+              <span className="recommendation-icon">↗</span>
+            </div>
+            <ol>
+              {result.recommendations.map((recommendation, index) => (
+                <li key={index}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  {recommendation}
+                </li>
+              ))}
+            </ol>
+          </section>
+          <p className="evaluation-disclaimer">
+            Este diagnóstico es una estimación para el prototipo. No sustituye la inspección física,
+            el diagnóstico del fabricante ni la valoración de personal técnico.
+          </p>
+        </>
+      ) : (
+        <section className="evaluation-empty">
+          <div className="evaluation-empty-icon">⌁</div>
+          <h3>Diagnóstico pendiente</h3>
+          <p>Selecciona una unidad y presiona “Evaluar unidad” para consultar su diagnóstico.</p>
+        </section>
+      )}
+
+      <section className="history-card">
+        <div className="section-heading">
+          <div>
+            <h3>Historial de evaluaciones</h3>
+            <p>Evaluaciones realizadas durante esta sesión.</p>
+          </div>
+          <span className="history-total">{evaluationHistory.length} registros</span>
+        </div>
+        {evaluationHistory.length > 0 ? (
+          <div className="history-list">
+            {evaluationHistory.map((item) => (
+              <div className="history-row" key={item.id}>
+                <strong>{item.economicNumber}</strong>
+                <span>{item.date}</span>
+                <RiskBadge score={item.score} />
+                <strong>{item.score}/100</strong>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="history-empty">Todavía no hay evaluaciones registradas.</p>
+        )}
+      </section>
+    </div>
+  )
+}
+
+
 function App() {
   const [vehicles, setVehicles] = useState(initialVehicles)
   const [activePage, setActivePage] = useState('Flota')
@@ -100,6 +364,8 @@ function App() {
   const [form, setForm] = useState(emptyForm)
   const [errors, setErrors] = useState({})
   const [registeredVehicle, setRegisteredVehicle] = useState(null)
+
+  const [evaluationHistory, setEvaluationHistory] = useState([])
 
   const filteredVehicles = useMemo(() => {
     return vehicles.filter((vehicle) => {
@@ -347,6 +613,21 @@ function App() {
               </div>
             </section>
           </>
+        ) : activePage === 'Evaluar riesgo' ? (
+          <RiskEvaluation
+            vehicles={vehicles}
+            evaluationHistory={evaluationHistory}
+            onEvaluate={(evaluation) => {
+              setEvaluationHistory((current) => [evaluation, ...current])
+              setVehicles((current) =>
+                current.map((vehicle) =>
+                  vehicle.id === evaluation.vehicleId
+                    ? { ...vehicle, risk: evaluation.score }
+                    : vehicle
+                )
+              )
+            }}
+          />
         ) : (
           <section className="coming-soon">
             <div className="coming-icon">⚙</div>
@@ -358,6 +639,8 @@ function App() {
             </button>
           </section>
         )}
+
+        
       </main>
 
       {showModal && (
