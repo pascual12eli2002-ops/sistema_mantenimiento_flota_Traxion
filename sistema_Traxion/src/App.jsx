@@ -354,6 +354,148 @@ function RiskEvaluation({ vehicles, onEvaluate, evaluationHistory }) {
 }
 
 
+
+function Dashboard({ vehicles, evaluationHistory, onNavigate }) {
+  const highRisk = vehicles.filter((vehicle) => vehicle.risk >= 65)
+  const mediumRisk = vehicles.filter((vehicle) => vehicle.risk >= 40 && vehicle.risk < 65)
+  const lowRisk = vehicles.filter((vehicle) => vehicle.risk < 40)
+  const overdue = vehicles.filter((vehicle) => getNextService(vehicle) === 'Vencido')
+  const nearService = vehicles.filter((vehicle) => {
+    const remaining = Number(vehicle.serviceInterval) - Number(vehicle.kmSinceService)
+    return remaining > 0 && remaining <= 2000
+  })
+  const attentionVehicles = [...vehicles]
+    .sort((a, b) => b.risk - a.risk)
+    .slice(0, 5)
+
+  return (
+    <div className="dashboard-page">
+      <header className="page-header">
+        <div>
+          <div className="eyebrow">VISTA GENERAL</div>
+          <h2>Panel de control</h2>
+          <p>Resumen del estado de la flota y de sus necesidades de mantenimiento.</p>
+        </div>
+        <button className="primary-button" onClick={() => onNavigate('Flota')}>
+          Ver flota <span>→</span>
+        </button>
+      </header>
+
+      <section className="summary-grid">
+        <article className="summary-card">
+          <div className="summary-icon blue">▣</div>
+          <div><span>Unidades registradas</span><strong>{vehicles.length}</strong></div>
+        </article>
+        <article className="summary-card">
+          <div className="summary-icon red">!</div>
+          <div><span>Riesgo alto</span><strong>{highRisk.length}</strong></div>
+        </article>
+        <article className="summary-card">
+          <div className="summary-icon amber">◷</div>
+          <div><span>Servicios vencidos</span><strong>{overdue.length}</strong></div>
+        </article>
+        <article className="summary-card">
+          <div className="summary-icon green">✓</div>
+          <div><span>Próximos a servicio</span><strong>{nearService.length}</strong></div>
+        </article>
+      </section>
+
+      <section className="dashboard-grid">
+        <article className="fleet-card dashboard-risk-card">
+          <div className="section-heading">
+            <div>
+              <h3>Distribución de riesgo</h3>
+              <p>Clasificación actual de las unidades registradas.</p>
+            </div>
+            <button className="text-button" onClick={() => onNavigate('Evaluar riesgo')}>Evaluar unidades →</button>
+          </div>
+          <div className="risk-distribution">
+            <div className="distribution-row">
+              <div className="distribution-label"><RiskBadge score={80} /><strong>{highRisk.length}</strong></div>
+              <div className="distribution-track"><div className="distribution-fill distribution-high" style={{ width: `${vehicles.length ? (highRisk.length / vehicles.length) * 100 : 0}%` }} /></div>
+            </div>
+            <div className="distribution-row">
+              <div className="distribution-label"><RiskBadge score={50} /><strong>{mediumRisk.length}</strong></div>
+              <div className="distribution-track"><div className="distribution-fill distribution-medium" style={{ width: `${vehicles.length ? (mediumRisk.length / vehicles.length) * 100 : 0}%` }} /></div>
+            </div>
+            <div className="distribution-row">
+              <div className="distribution-label"><RiskBadge score={15} /><strong>{lowRisk.length}</strong></div>
+              <div className="distribution-track"><div className="distribution-fill distribution-low" style={{ width: `${vehicles.length ? (lowRisk.length / vehicles.length) * 100 : 0}%` }} /></div>
+            </div>
+          </div>
+        </article>
+
+        <article className="fleet-card dashboard-maintenance-card">
+          <div className="section-heading">
+            <div>
+              <h3>Atención de mantenimiento</h3>
+              <p>Unidades que requieren seguimiento.</p>
+            </div>
+            <span className="dashboard-total">{overdue.length + nearService.length}</span>
+          </div>
+          {overdue.length || nearService.length ? (
+            <div className="maintenance-summary">
+              <div><span className="maintenance-indicator overdue-indicator" /><strong>{overdue.length}</strong><span>Servicios vencidos</span></div>
+              <div><span className="maintenance-indicator soon-indicator" /><strong>{nearService.length}</strong><span>Próximos (hasta 2,000 km)</span></div>
+              <button className="text-button" onClick={() => onNavigate('Plan preventivo')}>Consultar plan preventivo →</button>
+            </div>
+          ) : (
+            <p className="history-empty">No hay servicios vencidos ni unidades dentro de los próximos 2,000 km según los datos registrados.</p>
+          )}
+        </article>
+      </section>
+
+      <section className="fleet-card dashboard-table-card">
+        <div className="section-heading">
+          <div>
+            <h3>Unidades que requieren atención</h3>
+            <p>Las cinco unidades con mayor índice de riesgo.</p>
+          </div>
+          <button className="text-button" onClick={() => onNavigate('Flota')}>Ver todas →</button>
+        </div>
+        <div className="table-wrapper">
+          <table className="fleet-table">
+            <thead><tr><th>Unidad</th><th>Tipo / modelo</th><th>Base</th><th>Próximo servicio</th><th>Riesgo</th><th>Índice</th></tr></thead>
+            <tbody>
+              {attentionVehicles.map((vehicle) => (
+                <tr key={vehicle.id}>
+                  <td className="unit-number">{vehicle.economicNumber}</td>
+                  <td><strong className="vehicle-type">{vehicle.type}</strong><span className="vehicle-model">{vehicle.brand} {vehicle.model} · {vehicle.year}</span></td>
+                  <td>{vehicle.base}</td>
+                  <td className={getNextService(vehicle) === 'Vencido' ? 'overdue' : ''}>{getNextService(vehicle)}</td>
+                  <td><RiskBadge score={vehicle.risk} /></td>
+                  <td><div className="risk-meter"><div className="meter-track"><div className={`meter-fill meter-${getRiskLevel(vehicle.risk).toLowerCase()}`} style={{ width: `${vehicle.risk}%` }} /></div><strong>{vehicle.risk}</strong></div></td>
+                </tr>
+              ))}
+              {vehicles.length === 0 && <tr><td colSpan="6" className="empty-state">Todavía no hay unidades registradas.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="fleet-card dashboard-history-card">
+        <div className="section-heading">
+          <div><h3>Actividad reciente</h3><p>Últimas evaluaciones de riesgo realizadas en esta sesión.</p></div>
+          <span className="history-total">{evaluationHistory.length} registros</span>
+        </div>
+        {evaluationHistory.length ? (
+          <div className="history-list">
+            {evaluationHistory.slice(0, 4).map((item) => (
+              <div className="history-row" key={item.id}>
+                <strong>{item.economicNumber}</strong><span>{item.date}</span><RiskBadge score={item.score} /><strong>{item.score}/100</strong>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="history-empty">Aún no hay actividad registrada. Cuando realices una evaluación de riesgo aparecerá aquí.</p>
+        )}
+      </section>
+
+      <p className="evaluation-disclaimer">Información calculada con los datos de demostración y registros de esta sesión. Los servicios próximos se estiman con el kilometraje capturado; todavía no hay órdenes de trabajo ni calendario conectado.</p>
+    </div>
+  )
+}
+
 function App() {
   const [vehicles, setVehicles] = useState(initialVehicles)
   const [activePage, setActivePage] = useState('Flota')
@@ -481,7 +623,13 @@ function App() {
       </aside>
 
       <main className="main-content">
-        {activePage === 'Flota' ? (
+        {activePage === 'Panel' ? (
+          <Dashboard
+            vehicles={vehicles}
+            evaluationHistory={evaluationHistory}
+            onNavigate={setActivePage}
+          />
+        ) : activePage === 'Flota' ? (
           <>
             <header className="page-header">
               <div>
