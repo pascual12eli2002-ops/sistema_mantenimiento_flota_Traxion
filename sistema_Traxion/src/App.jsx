@@ -496,6 +496,170 @@ function Dashboard({ vehicles, evaluationHistory, onNavigate }) {
   )
 }
 
+
+function PreventivePlan({ vehicles, onNavigate }) {
+  const [statusFilter, setStatusFilter] = useState('Todos')
+  const [searchTerm, setSearchTerm] = useState('')
+
+  const planRows = vehicles.map((vehicle) => {
+    const remainingKm = Number(vehicle.serviceInterval) - Number(vehicle.kmSinceService)
+    const nextService = getNextService(vehicle)
+    const status = remainingKm <= 0 ? 'Vencido' : remainingKm <= 2000 ? 'Próximo' : 'En seguimiento'
+    const priority = remainingKm <= 0 || vehicle.risk >= 65
+      ? 'Alta'
+      : remainingKm <= 2000 || vehicle.risk >= 40
+        ? 'Media'
+        : 'Baja'
+
+    return { ...vehicle, remainingKm, nextService, status, priority }
+  }).sort((a, b) => {
+    const order = { Vencido: 0, Próximo: 1, 'En seguimiento': 2 }
+    return order[a.status] - order[b.status] || b.risk - a.risk
+  })
+
+  const overdueCount = planRows.filter((item) => item.status === 'Vencido').length
+  const upcomingCount = planRows.filter((item) => item.status === 'Próximo').length
+  const highPriorityCount = planRows.filter((item) => item.priority === 'Alta').length
+
+  const filteredRows = planRows.filter((item) => {
+    const matchesStatus = statusFilter === 'Todos' || item.status === statusFilter
+    const text = `${item.economicNumber} ${item.brand} ${item.model} ${item.base}`.toLowerCase()
+    return matchesStatus && text.includes(searchTerm.toLowerCase())
+  })
+
+  return (
+    <div className="preventive-page">
+      <header className="page-header">
+        <div>
+          <div className="eyebrow">PROGRAMACIÓN DE SERVICIOS</div>
+          <h2>Plan preventivo</h2>
+          <p>Seguimiento de mantenimiento por kilometraje, uso diario y condición de cada unidad.</p>
+        </div>
+        <button className="secondary-button" onClick={() => onNavigate('Flota')}>Ver flota</button>
+      </header>
+
+      <section className="summary-grid">
+        <article className="summary-card">
+          <div className="summary-icon blue">▤</div>
+          <div><span>Unidades en el plan</span><strong>{vehicles.length}</strong></div>
+        </article>
+        <article className="summary-card">
+          <div className="summary-icon red">!</div>
+          <div><span>Servicios vencidos</span><strong>{overdueCount}</strong></div>
+        </article>
+        <article className="summary-card">
+          <div className="summary-icon amber">◷</div>
+          <div><span>Próximos (2,000 km)</span><strong>{upcomingCount}</strong></div>
+        </article>
+        <article className="summary-card">
+          <div className="summary-icon green">⚑</div>
+          <div><span>Prioridad alta</span><strong>{highPriorityCount}</strong></div>
+        </article>
+      </section>
+
+      <section className="fleet-card preventive-card">
+        <div className="section-heading">
+          <div>
+            <h3>Calendario de mantenimiento por unidad</h3>
+            <p>La fecha estimada se calcula con los kilómetros restantes y el uso diario capturado.</p>
+          </div>
+        </div>
+
+        <div className="toolbar preventive-toolbar">
+          <div className="search-box">
+            <span>⌕</span>
+            <input
+              type="search"
+              placeholder="Buscar unidad, modelo o base"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+            />
+          </div>
+          <div className="risk-filters" aria-label="Filtrar plan preventivo">
+            {['Todos', 'Vencido', 'Próximo', 'En seguimiento'].map((status) => (
+              <button
+                key={status}
+                className={statusFilter === status ? 'selected' : ''}
+                onClick={() => setStatusFilter(status)}
+              >
+                {status}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="table-wrapper">
+          <table className="fleet-table">
+            <thead>
+              <tr>
+                <th>Unidad</th>
+                <th>Tipo / modelo</th>
+                <th>Base</th>
+                <th>Odómetro</th>
+                <th>Próximo servicio</th>
+                <th>Prioridad</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRows.map((vehicle) => (
+                <tr key={vehicle.id}>
+                  <td className="unit-number">{vehicle.economicNumber}</td>
+                  <td>
+                    <strong className="vehicle-type">{vehicle.type}</strong>
+                    <span className="vehicle-model">{vehicle.brand} {vehicle.model} · {vehicle.year}</span>
+                  </td>
+                  <td>{vehicle.base}</td>
+                  <td>{Number(vehicle.odometer).toLocaleString('es-MX')} km</td>
+                  <td className={vehicle.status === 'Vencido' ? 'overdue' : ''}>
+                    {vehicle.status === 'Vencido' ? 'Servicio vencido' : `${vehicle.remainingKm.toLocaleString('es-MX')} km restantes`}
+                    <span className="vehicle-model">Estimado: {vehicle.nextService}</span>
+                  </td>
+                  <td><span className={`plan-priority priority-${vehicle.priority.toLowerCase()}`}>{vehicle.priority}</span></td>
+                  <td><span className={`plan-status status-${vehicle.status === 'Vencido' ? 'overdue' : vehicle.status === 'Próximo' ? 'soon' : 'tracking'}`}>{vehicle.status}</span></td>
+                </tr>
+              ))}
+              {filteredRows.length === 0 && (
+                <tr><td colSpan="7" className="empty-state">No hay unidades que coincidan con la búsqueda o el filtro.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="table-footer">
+          Mostrando {filteredRows.length} de {vehicles.length} unidades
+          <span>Plan calculado con los datos registrados en Flota</span>
+        </div>
+      </section>
+
+      <section className="fleet-card preventive-guidance">
+        <div className="section-heading">
+          <div>
+            <h3>Unidades que requieren atención</h3>
+            <p>Prioriza los servicios vencidos y las unidades con mayor índice de riesgo.</p>
+          </div>
+          <button className="text-button" onClick={() => onNavigate('Evaluar riesgo')}>Evaluar riesgo →</button>
+        </div>
+        {planRows.filter((item) => item.priority === 'Alta').length > 0 ? (
+          <div className="preventive-alert-list">
+            {planRows.filter((item) => item.priority === 'Alta').slice(0, 5).map((vehicle) => (
+              <div className="preventive-alert-row" key={vehicle.id}>
+                <div>
+                  <strong>{vehicle.economicNumber}</strong>
+                  <span>{vehicle.brand} {vehicle.model} · {vehicle.status === 'Vencido' ? 'Servicio vencido' : `Riesgo ${vehicle.risk}/100`}</span>
+                </div>
+                <RiskBadge score={vehicle.risk} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="history-empty">No hay unidades con prioridad alta según la información disponible.</p>
+        )}
+      </section>
+      <p className="evaluation-disclaimer">Este plan es una estimación basada en el kilometraje y uso diario registrados. No representa citas confirmadas ni sustituye la inspección del personal de mantenimiento.</p>
+    </div>
+  )
+}
+
 function App() {
   const [vehicles, setVehicles] = useState(initialVehicles)
   const [activePage, setActivePage] = useState('Flota')
@@ -629,6 +793,8 @@ function App() {
             evaluationHistory={evaluationHistory}
             onNavigate={setActivePage}
           />
+        ) : activePage === 'Plan preventivo' ? (
+          <PreventivePlan vehicles={vehicles} onNavigate={setActivePage} />
         ) : activePage === 'Flota' ? (
           <>
             <header className="page-header">

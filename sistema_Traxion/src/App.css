@@ -1380,3 +1380,78 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* plan preventivo */
+.plan-priority,
+.plan-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.priority-alta,
+.status-overdue {
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.priority-media,
+.status-soon {
+  color: #a15c07;
+  background: #fff0cc;
+}
+
+.priority-baja,
+.status-tracking {
+  color: #067647;
+  background: #d1fadf;
+}
+
+.preventive-card,
+.preventive-guidance {
+  margin-bottom: 20px;
+}
+
+.preventive-toolbar {
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.preventive-alert-list {
+  display: grid;
+  gap: 12px;
+}
+
+.preventive-alert-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 14px;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.preventive-alert-row div {
+  display: grid;
+  gap: 5px;
+}
+
+.preventive-alert-row span {
+  font-size: 13px;
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .preventive-toolbar {
+    align-items: stretch;
+  }
+
+  .preventive-alert-row {
+    align-items: flex-start;
+  }
+}
+
+/* ordenes de trabsjo */
